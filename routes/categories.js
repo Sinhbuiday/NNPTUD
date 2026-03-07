@@ -49,17 +49,21 @@ router.get('/:id/products', (req, res) => {//req.params
     }
 })
 router.post('/', async function (req, res, next) {
-    let newItem = new categorySchema({
-        name: req.body.name,
-        slug: slugify(req.body.name, {
-            replacement: '-',
-            lower: false,
-            remove: undefined,
-        }),
-        image: req.body.image
-    })
-    await newItem.save();
-    res.send(newItem)
+    try {
+        let newItem = new categorySchema({
+            name: req.body.name,
+            slug: slugify(req.body.name || 'untitled', {
+                replacement: '-',
+                lower: false,
+                remove: undefined,
+            }),
+            image: req.body.image
+        })
+        await newItem.save();
+        res.send(newItem)
+    } catch (error) {
+        res.status(400).send({ message: error.message })
+    }
 })
 router.put('/:id', async function (req, res, next) {
     try {
