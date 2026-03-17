@@ -1,10 +1,12 @@
 var express = require("express");
 var router = express.Router();
 let userController = require('../controllers/users')
-let { RegisterValidator, validationResult } = require('../utils/validatorHandler')
+let { RegisterValidator, ChangePasswordValidator, validationResult } = require('../utils/validatorHandler')
 let { CheckLogin } = require('../utils/authHandler')
 let jwt = require('jsonwebtoken')
 let fs = require('fs')
+
+const privateKey = fs.readFileSync('./keys/private.pem', 'utf8')
 
 router.post('/register', RegisterValidator, validationResult, async function (req, res, next) {
     try {
@@ -35,10 +37,10 @@ router.post('/login', async function (req, res, next) {
             return;
         }
         let token = jwt.sign({
-            id:result._id
-        },'secretKey',{
-            expiresIn:'1d',
-            algorithm:'RS256'
+            id: result._id
+        }, privateKey, {
+            expiresIn: '1d',
+            algorithm: 'RS256'
         })
         res.cookie("LOGIN_NNPTUD_S3", token, {
             maxAge: 24 * 60 * 60 * 1000,
@@ -60,6 +62,20 @@ router.post('/logout', CheckLogin, function (req, res, next) {
         httpOnly: true
     })
     res.send("da logout ")
+})
+router.post('/changepassword', CheckLogin, ChangePasswordValidator, validationResult, async function (req, res, next) {
+    try {
+        let { oldPassword, newPassword } = req.body;
+        let user = req.user;
+        
+        let result = await userController.ChangePassword(user, oldPassword, newPassword);
+        res.send({
+            message: "doi mat khau thanh cong",
+            user: result
+        })
+    } catch (err) {
+        res.status(400).send({ message: err.message });
+    }
 })
 
 module.exports = router;

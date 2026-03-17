@@ -48,5 +48,22 @@ module.exports = {
         } catch (error) {
             return false;
         }
+    },
+    ChangePassword: async function (user, oldPassword, newPassword) {
+        // Verify old password
+        if (!bcrypt.compareSync(oldPassword, user.password)) {
+            throw new Error("Old password is incorrect");
+        }
+        
+        // Check if new password is the same as old password
+        if (bcrypt.compareSync(newPassword, user.password)) {
+            throw new Error("New password must be different from old password");
+        }
+        
+        // Hash the new password
+        const hashedPassword = bcrypt.hashSync(newPassword, 10);
+        user.password = hashedPassword;
+        await user.save();
+        return user;
     }
 }
